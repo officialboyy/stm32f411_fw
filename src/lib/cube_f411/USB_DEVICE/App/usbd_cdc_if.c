@@ -23,6 +23,75 @@
 
 /* USER CODE BEGIN INCLUDE */
 
+
+uint32_t rx_in = 0;
+uint32_t rx_out = 0;
+uint32_t rx_len = 512;
+uint8_t  rx_buf[512];
+
+
+uint32_t cdcAvailable(void)
+{
+	uint32_t ret;
+
+	ret = (rx_in - rx_out) % rx_len;
+
+	return ret;
+}
+
+uint8_t cdcRead(void)
+{
+	uint8_t ret;
+
+	ret = rx_buf[rx_out];
+
+	if	(rx_out != rx_in)
+	{
+		rx_out = (rx_out + 1) % rx_len;
+	}
+
+	return ret;
+}
+
+void cdcDataIn(uint8_t rx_data)
+{
+	rx_buf[rx_in] = rx_data;
+
+	if (rx_in != rx_out)
+	{
+		rx_in = (rx_in + 1) % rx_len;
+	}
+}
+
+uint32_t cdcwrite(uint8_t *p_data, uint32_t length)
+{
+	uint32_t pre_time;
+	uint8_t ret;
+
+	pre_time = millis();
+	while(1)
+	{
+		ret = CDC_Transmit_FS(p_data, length);
+		if (ret == USBD_OK)
+		{
+			return length;
+		}
+		else if (ret == USBD_FAIL)
+		{
+			return 0;
+		}
+
+		if (millis()-pre_time >= 100)
+		{
+			break;
+		}
+
+		return 0;
+	}
+}
+
+
+
 /* USER CODE END INCLUDE */
 
 /* Private typedef -----------------------------------------------------------*/
